@@ -7,7 +7,7 @@ import { cargarConfig, guardarConfig, restablecerConfig, cargarViaje, guardarVia
 import { puntosRuta, calcularKmRuta, ErrorKm } from './distancias.js';
 import { filaSheet, enviarAlSheet, esUrlSheet } from './sheet.js';
 
-export const VERSION_APP = '1.7.0';
+export const VERSION_APP = '1.7.1';
 
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
@@ -309,6 +309,10 @@ function enlazarPrincipal() {
     }
     if (e.target.type === 'checkbox' && e.target.dataset.v) {
       poner(viaje, e.target.dataset.v, e.target.checked);
+      if (e.target.dataset.v === 'esCountry' && e.target.checked) {
+        viaje.countryPorcentaje = formatNumero(config.countryPorcentaje, 0, 2);
+        $('[data-v="countryPorcentaje"]').value = viaje.countryPorcentaje;
+      }
       refrescar();
     }
   });

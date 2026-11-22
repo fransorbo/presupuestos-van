@@ -43,6 +43,7 @@ function escribir(clave, valor) {
  * v2 → v3: el tipo de cambio pasa a 1550 (ahora se cambia solo en Configuración) y se saca el redondeo automático.
  * v3 → v4: el redondeo en pesos pasa a $ 10.000.
  * v4 → v5: pasan a ser 4 tarifas fijas (se suman las vueltas desde el aeropuerto); se conservan los precios cargados.
+ * v5 → v6: el recargo country por defecto pasa de 5% a 15% (si alguien puso otro valor, se respeta).
  */
 export function migrar(guardado) {
   if (!esObjeto(guardado)) return guardado;
@@ -64,6 +65,7 @@ export function migrar(guardado) {
     const precios = Object.fromEntries(g.tarifasFijas.filter((t) => t && typeof t.usd === 'number' && Number.isFinite(t.usd)).map((t) => [t.id, t.usd]));
     g.tarifasFijas = DEFAULT_CONFIG.tarifasFijas.map((t) => ({ ...clonar(t), usd: precios[t.id] ?? t.usd }));
   }
+  if ((g.version ?? CONFIG_VERSION) < 6 && g.countryPorcentaje === 5) delete g.countryPorcentaje;
   g.version = CONFIG_VERSION;
   return g;
 }

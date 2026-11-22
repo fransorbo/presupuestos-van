@@ -6,7 +6,7 @@
 // Si cambia un valor por defecto que también tiene que cambiar en los celulares que ya
 // guardaron su configuración, subir CONFIG_VERSION y agregar la migración en storage.js.
 
-export const CONFIG_VERSION = 5;
+export const CONFIG_VERSION = 6;
 
 export const DEFAULT_CONFIG = {
   version: CONFIG_VERSION,
@@ -107,7 +107,7 @@ export const DEFAULT_CONFIG = {
   },
 
   // Recargo por recogida en country o barrio cerrado (se puede ajustar en cada viaje).
-  countryPorcentaje: 5, // PENDIENTE: confirmar valor por defecto (entre 5% y 10%)
+  countryPorcentaje: 15, // se puede cambiar en cada viaje
 
   // Hotel: noches × monto por noche.
   hotelPorNocheUSD: 0, // PENDIENTE
