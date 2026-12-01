@@ -94,6 +94,33 @@ export function redondearHacia(valor, multiplo, sentido) {
   return (sentido === 'abajo' ? Math.floor(veces + 1e-9) : Math.ceil(veces - 1e-9)) * m;
 }
 
+/** true si el viaje se cotiza con la Chery (si no, con la Van). */
+export const esChery = (viaje) => viaje?.vehiculo === 'chery';
+
+/** Con la Chery siempre maneja Cristian y no hay agencia. */
+export function viajeDelVehiculo(viaje) {
+  return esChery(viaje) ? { ...viaje, chofer: 'cristian', porAgencia: false } : viaje;
+}
+
+/**
+ * Configuración que corresponde al vehículo del viaje: con la Chery cambian el precio por km,
+ * el mínimo, las tarifas fijas y los gastos, y el recorrido termina donde empieza (punto A).
+ */
+export function configDelViaje(config, viaje) {
+  const ch = config?.chery;
+  if (!esChery(viaje) || !ch) return config;
+  return {
+    ...config,
+    puntoD: config.puntoA,
+    nombreD: config.nombreA,
+    precioKmUSD: ch.precioKmUSD,
+    precioMinimo: ch.precioMinimo,
+    tarifasFijas: (config.tarifasFijas || []).map((t) => ({ ...t, usd: ch.tarifasUSD?.[t.id] ?? t.usd })),
+    costos: { ...config.costos, ...ch.costos, choferHorasCada100Km: 0 },
+    agenciaPorcentaje: 0,
+  };
+}
+
 /** Tarifa fija elegida en el viaje (o undefined si el viaje es por km). */
 export function tarifaFija(viaje, config) {
   if (!viaje.tipoViaje || viaje.tipoViaje === 'km') return undefined;
@@ -113,7 +140,9 @@ const plural = (n, uno, varios) => `${formatNumero(n, 0, 2)} ${n === 1 ? uno : v
  *   lineas: [{ id, etiqueta, detalle, usd, extra }] (todas, incluso las de 0; extra = se lista en "También incluye")
  *   agencia: null, o { porcentaje, comisionUSD, netoUSD }
  */
-export function calcular(viaje, config) {
+export function calcular(viajeOriginal, configBase) {
+  const viaje = viajeDelVehiculo(viajeOriginal);
+  const config = configDelViaje(configBase, viaje);
   const fija = tarifaFija(viaje, config);
   const r = fija ? calcularTarifaFija(viaje, config, fija) : calcularPorKm(viaje, config);
   aplicarAjustesFinales(r, viaje, config);
@@ -124,6 +153,7 @@ export function calcular(viaje, config) {
     ? { porcentaje: pctAgencia, comisionUSD: (r.totalUSD * pctAgencia) / 100, netoUSD: r.totalUSD * (1 - pctAgencia / 100) }
     : null;
   r.gastos = calcularGastos(r, viaje, config);
+  r.vehiculo = esChery(viaje) ? 'chery' : 'van';
   return r;
 }
 
@@ -131,6 +161,8 @@ export function calcular(viaje, config) {
  * Gastos variables aproximados del viaje (solo para ustedes), ganancia neta y margen.
  * Los costos de la configuración están en pesos y se calculan según los km del viaje.
  * El chofer cuenta solo si viaja Marcelo; la comisión, solo si el viaje es por agencia.
+ * Chofer y peajes son "fijo mínimo" (menos de 100 km cuentan como 100) y los gastos fijos se suman
+ * una vez por viaje; los dos, solo si hay km cargados.
  * @returns {{ lineas: {id, etiqueta, detalle, usd}[], totalUSD, gananciaUSD, margen }}
  *   margen: ganancia / total del presupuesto, en % (null si el total es 0)
  */
@@ -140,18 +172,20 @@ export function calcularGastos(r, viaje, config) {
   const deARS = (ars) => (tc ? ars / tc : 0);
   const km = r.km;
   const cada100 = km / 100;
+  const minimo100 = km > 0 ? Math.max(cada100, 1) : 0; // "fijo mínimo": nunca menos que 100 km
   const lineas = [];
 
-  if (viaje.chofer === 'marcelo') {
-    const horas = cada100 * num(c.choferHorasCada100Km);
+  if (viaje.chofer === 'marcelo' && num(c.choferHorasCada100Km)) {
+    const horas = minimo100 * num(c.choferHorasCada100Km);
     lineas.push({ id: 'chofer', etiqueta: 'Marcelo', detalle: `${fmtNum(redondear1(horas))} h × $ ${formatNumero(num(c.choferPrecioHora), 0, 0)}`, usd: deARS(horas * num(c.choferPrecioHora)) });
   }
   const litros = cada100 * num(c.combustibleLitrosCada100Km);
   lineas.push({ id: 'combustible', etiqueta: 'Combustible', detalle: `${fmtNum(redondear1(litros))} l × $ ${formatNumero(num(c.combustiblePrecioLitro), 0, 0)}`, usd: deARS(litros * num(c.combustiblePrecioLitro)) });
-  lineas.push({ id: 'peajes', etiqueta: 'Peajes', detalle: 'aprox.', usd: deARS(cada100 * num(c.peajesCada100Km)) });
+  lineas.push({ id: 'peajes', etiqueta: 'Peajes', detalle: km > 0 && km < 100 ? 'aprox., mínimo' : 'aprox.', usd: deARS(minimo100 * num(c.peajesCada100Km)) });
   const porKm = (costo, cadaKm) => (num(cadaKm) ? (km * num(costo)) / num(cadaKm) : 0);
   lineas.push({ id: 'aceite', etiqueta: 'Aceite / service', detalle: '', usd: deARS(porKm(c.aceiteCosto, c.aceiteCadaKm)) });
   lineas.push({ id: 'neumaticos', etiqueta: 'Neumáticos', detalle: '', usd: deARS(porKm(c.neumaticosCosto, c.neumaticosCadaKm)) });
+  if (km > 0) lineas.push({ id: 'fijos', etiqueta: 'Gastos fijos', detalle: 'garage, seguro, patente…', usd: deARS(num(c.gastosFijosPorViaje)) });
   if (r.agencia) lineas.push({ id: 'agencia', etiqueta: 'Comisión agencia', detalle: `${fmtNum(r.agencia.porcentaje)}%`, usd: r.agencia.comisionUSD });
 
   const totalUSD = lineas.reduce((s, l) => s + l.usd, 0);

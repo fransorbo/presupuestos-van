@@ -1,5 +1,5 @@
 import { test, igual, cerca, verdadero } from './runner.js';
-import { calcular, num, parsearNumero, aUSD, cantidadPeajes, kmDelViaje, nombresTramos, redondearA, redondearHacia } from '../js/calc.js';
+import { calcular, num, parsearNumero, aUSD, cantidadPeajes, kmDelViaje, nombresTramos, redondearA, redondearHacia, configDelViaje } from '../js/calc.js';
 import { DEFAULT_CONFIG } from '../js/config.js';
 
 // Configuración real por defecto
@@ -274,33 +274,77 @@ test('desglose para el cliente: reparte el ajuste general y suma el total', () =
   verdadero(!r.desgloseCliente.some((l) => l.id === 'chofer'), 'omite líneas en 0');
 });
 
-test('gastos: con los valores de la planilla, 100 km cuestan $ 109.390 (Marcelo + agencia)', () => {
+test('gastos: con los valores de la planilla, 100 km cuestan $ 112.890 (Marcelo + agencia + fijos)', () => {
   // Presupuesto de $ 150.000 por agencia (comisión 20% = $ 30.000), como en la planilla
   const r = calcular({ kmTotales: '100', moneda: 'ARS', tipoCambio: 1000, chofer: 'marcelo', porAgencia: true, precioManual: '150.000' }, def());
   const g = (id) => r.gastos.lineas.find((l) => l.id === id)?.usd * 1000;
   cerca(g('chofer'), 35000, '', 1e-6);
   cerca(g('combustible'), 27390, '', 1e-6);
-  cerca(g('peajes'), 7000, '', 1e-6);
+  cerca(g('peajes'), 7500, '', 1e-6);
   cerca(g('aceite'), 8000, '', 1e-6);
   cerca(g('neumaticos'), 2000, '', 1e-6);
+  cerca(g('fijos'), 3000, '', 1e-6);
   cerca(g('agencia'), 30000, '', 1e-6);
-  cerca(r.gastos.totalUSD * 1000, 109390, '', 1e-6);
-  cerca(r.gastos.gananciaUSD * 1000, 40610, '', 1e-6);
-  cerca(r.gastos.margen, (40610 / 150000) * 100, '', 1e-6);
+  cerca(r.gastos.totalUSD * 1000, 112890, '', 1e-6);
+  cerca(r.gastos.gananciaUSD * 1000, 37110, '', 1e-6);
+  cerca(r.gastos.margen, (37110 / 150000) * 100, '', 1e-6);
 });
 
 test('gastos: sin Marcelo ni agencia no se cuentan; escalan con los km', () => {
   const r = calcular({ kmTotales: '250', moneda: 'ARS', tipoCambio: 1000, chofer: 'cristian' }, def());
   verdadero(!r.gastos.lineas.some((l) => l.id === 'chofer' || l.id === 'agencia'));
-  cerca(r.gastos.totalUSD * 1000, (27390 + 7000 + 8000 + 2000) * 2.5, '', 1e-6);
+  cerca(r.gastos.totalUSD * 1000, (27390 + 7500 + 8000 + 2000) * 2.5 + 3000, '', 1e-6);
   cerca(r.gastos.gananciaUSD, r.totalUSD - r.gastos.totalUSD, '', 1e-9);
 });
 
 test('gastos: tarifa fija usa los km cargados; sin km solo cuenta la agencia', () => {
   const r = calcular({ tipoViaje: 'hotel-ezeiza', kmTotales: '100', tipoCambio: 1000 }, def());
-  cerca(r.gastos.totalUSD, 44.39, '', 1e-6);
-  cerca(r.gastos.gananciaUSD, 100 - 44.39, '', 1e-6);
+  cerca(r.gastos.totalUSD, 47.89, '', 1e-6);
+  cerca(r.gastos.gananciaUSD, 100 - 47.89, '', 1e-6);
   const sinKm = calcular({ tipoViaje: 'hotel-ezeiza', porAgencia: true, tipoCambio: 1000 }, def());
   cerca(sinKm.gastos.totalUSD, 20);
   cerca(sinKm.gastos.margen, 80);
+});
+
+test('gastos Van: Marcelo y peajes cuentan como mínimo 100 km; los fijos, una vez por viaje', () => {
+  const r = calcular({ kmTotales: '40', moneda: 'ARS', tipoCambio: 1000, chofer: 'marcelo' }, def());
+  const g = (id) => r.gastos.lineas.find((l) => l.id === id)?.usd * 1000;
+  cerca(g('chofer'), 35000, 'Marcelo 2,5 h mínimo', 1e-6);
+  cerca(g('peajes'), 7500, 'peajes mínimo', 1e-6);
+  cerca(g('combustible'), 27390 * 0.4, 'la nafta sí es proporcional', 1e-6);
+  cerca(g('fijos'), 3000, '', 1e-6);
+  const largo = calcular({ kmTotales: '300', moneda: 'ARS', tipoCambio: 1000, chofer: 'marcelo' }, def());
+  cerca(largo.gastos.lineas.find((l) => l.id === 'chofer').usd * 1000, 105000, 'más de 100 km: proporcional', 1e-6);
+  cerca(largo.gastos.lineas.find((l) => l.id === 'fijos').usd * 1000, 3000, '', 1e-6);
+});
+
+test('Chery: USD 0,70 por km, mínimo $ 65.000, sin agencia y siempre Cristian', () => {
+  const r = calcular({ vehiculo: 'chery', kmTotales: '200', moneda: 'ARS', tipoCambio: 1550, chofer: 'marcelo', porAgencia: true }, def());
+  cerca(r.total, 200 * 0.7 * 1550, '', 1e-6);
+  igual(r.agencia, null);
+  igual(r.vehiculo, 'chery');
+  verdadero(!r.gastos.lineas.some((l) => l.id === 'chofer' || l.id === 'agencia'), 'sin Marcelo ni agencia');
+  const g = (id) => r.gastos.lineas.find((l) => l.id === id)?.usd * 1550;
+  cerca(g('combustible'), 2 * 8 * 2490, 'nafta: 8 l cada 100 km al precio de la Van', 1e-6);
+  cerca(g('peajes'), 15000, '', 1e-6);
+  cerca(g('aceite'), 8000, '', 1e-6);
+  cerca(g('neumaticos'), 2800, '', 1e-6);
+  cerca(g('fijos'), 1800, '', 1e-6);
+  cerca(r.gastos.totalUSD * 1550, 2 * 32820 + 1800, '', 1e-6);
+  const corto = calcular({ vehiculo: 'chery', kmTotales: '30', moneda: 'ARS', tipoCambio: 1550 }, def());
+  verdadero(corto.minimoAplicado);
+  cerca(corto.total, 65000);
+  cerca(corto.gastos.lineas.find((l) => l.id === 'peajes').usd * 1550, 7500, 'peajes mínimo', 1e-6);
+});
+
+test('Chery: tarifas fijas propias y el recorrido vuelve al punto A', () => {
+  const c = def();
+  const precios = c.tarifasFijas.map((t) => calcular({ vehiculo: 'chery', tipoViaje: t.id }, c).total);
+  igual(precios, [70, 75, 55, 65]);
+  igual(c.tarifasFijas.map((t) => calcular({ tipoViaje: t.id }, c).total), [100, 110, 80, 90], 'la Van no cambia');
+  const cc = configDelViaje(c, { vehiculo: 'chery' });
+  igual(cc.puntoD, c.puntoA);
+  igual(cc.nombreD, 'Chaco');
+  igual(configDelViaje(c, { vehiculo: 'van' }), c);
+  igual(configDelViaje(cc, { vehiculo: 'chery' }).tarifasFijas, cc.tarifasFijas, 'aplicarlo dos veces da lo mismo');
 });

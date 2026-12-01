@@ -1,5 +1,5 @@
 // Interfaz: conecta el formulario con la lógica (calc.js) y el guardado (storage.js).
-import { calcular, nombresTramos, num, parsearNumero, cantidadPeajes, tarifaFija } from './calc.js';
+import { calcular, nombresTramos, num, parsearNumero, cantidadPeajes, tarifaFija, configDelViaje, esChery } from './calc.js';
 import { formatMoneda, formatNumero, formatHora, textoWhatsApp, textoEspera, VARIABLES_PLANTILLA } from './format.js';
 import { urlGoogleMaps, urlWhatsApp, puntosIntermedios, esAeropuerto, expandirAlias, MAX_PARADAS_MAPS_MOVIL } from './maps.js';
 import { validarConfig, obtener } from './validar.js';
@@ -7,7 +7,7 @@ import { cargarConfig, guardarConfig, restablecerConfig, cargarViaje, guardarVia
 import { puntosRuta, calcularKmRuta, ErrorKm } from './distancias.js';
 import { filaSheet, enviarAlSheet, esUrlSheet } from './sheet.js';
 
-export const VERSION_APP = '1.7.1';
+export const VERSION_APP = '1.8.0';
 
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
@@ -21,6 +21,7 @@ function viajeNuevo(anterior = {}) {
     origen: '',
     destino: '',
     paradas: [],
+    vehiculo: 'van', // cada viaje nuevo arranca con la Van
     tipoViaje: 'km',
     porAgencia: true, // cada viaje nuevo arranca como viaje por agencia
     modoTramos: anterior.modoTramos ?? false,
@@ -73,7 +74,8 @@ function pintarFormulario() {
 function pintarTiposViaje() {
   const seg = $('#tipos-viaje');
   $$('button:not([data-valor="km"])', seg).forEach((b) => b.parentNode.removeChild(b));
-  for (const t of config.tarifasFijas || []) {
+  const cfg = configDelViaje(config, viaje); // los precios dependen del vehículo
+  for (const t of cfg.tarifasFijas || []) {
     const b = document.createElement('button');
     b.type = 'button';
     b.dataset.valor = t.id;
@@ -82,7 +84,7 @@ function pintarTiposViaje() {
     $('small', b).textContent = `USD ${formatNumero(t.usd, 0, 2)}`;
     seg.append(b);
   }
-  if (viaje.tipoViaje !== 'km' && !tarifaFija(viaje, config)) viaje.tipoViaje = 'km';
+  if (viaje.tipoViaje !== 'km' && !tarifaFija(viaje, cfg)) viaje.tipoViaje = 'km';
   marcarSeg(seg, viaje.tipoViaje);
 }
 
@@ -132,8 +134,10 @@ function pintarTramos() {
 function actualizar() {
   guardarViaje(viaje);
   const r = calcular(viaje, config);
+  const cfg = configDelViaje(config, viaje); // con la Chery cambian los precios y el punto D
+  const chery = esChery(viaje);
 
-  for (const [id, nombre, direccion] of [['#texto-punto-a', config.nombreA, config.puntoA], ['#texto-punto-d', config.nombreD, config.puntoD]]) {
+  for (const [id, nombre, direccion] of [['#texto-punto-a', cfg.nombreA, cfg.puntoA], ['#texto-punto-d', cfg.nombreD, cfg.puntoD]]) {
     $(id).textContent = (nombre || '').trim() || direccion;
     $(id).title = direccion;
   }
@@ -175,6 +179,10 @@ function actualizar() {
   $$('[data-ayuda-parada]').forEach((el) => (el.textContent = atajo(viaje.paradas[Number(el.dataset.ayudaParada)])));
   ayudaEspera.classList.toggle('destacada', enAeropuerto);
 
+  // Chery: siempre maneja Cristian, no hay agencia y entran hasta 4 pasajeros
+  $('#card-chofer').hidden = chery;
+  $('#card-agencia').hidden = chery;
+  $('#ayuda-pasajeros').textContent = chery ? `La Chery lleva hasta ${maxPasajerosChery()} pasajeros.` : '';
   $('#ayuda-agencia').textContent = `La agencia se queda con el ${formatNumero(config.agenciaPorcentaje, 0, 2)}%. El presupuesto no cambia.`;
   $('#km-total').hidden = !!viaje.modoTramos;
   $('#km-tramos').hidden = !viaje.modoTramos;
@@ -185,7 +193,7 @@ function actualizar() {
   const intermedios = puntosIntermedios(viaje);
   const btnMaps = $('#btn-maps');
   if (intermedios.length) {
-    btnMaps.href = urlGoogleMaps({ puntoA: config.puntoA, puntoD: config.puntoD, ...viaje });
+    btnMaps.href = urlGoogleMaps({ puntoA: cfg.puntoA, puntoD: cfg.puntoD, ...viaje });
     btnMaps.removeAttribute('aria-disabled');
   } else {
     btnMaps.removeAttribute('href');
@@ -233,7 +241,7 @@ function actualizar() {
   // Gastos variables, ganancia y margen: solo informativo
   const g = r.gastos;
   $('#gastos-nota').textContent = r.km
-    ? `Aproximado para ${formatNumero(r.km, 0, 1)} km${viaje.chofer === 'marcelo' ? ', con Marcelo' : ''}${r.agencia ? ', por agencia' : ''}.`
+    ? `Aproximado para ${formatNumero(r.km, 0, 1)} km${chery ? ', con la Chery' : viaje.chofer === 'marcelo' ? ', con Marcelo' : ''}${r.agencia ? ', por agencia' : ''}.`
     : 'Cargá los km para calcular los gastos del recorrido.';
   const contGastos = $('#gastos-lineas');
   contGastos.innerHTML = '';
@@ -278,6 +286,34 @@ function actualizar() {
   return texto;
 }
 
+const maxPasajerosChery = () => num(config.chery?.maxPasajeros) || 4;
+
+/** Cambia entre Van y Chery. A la Chery no se pasa si hay más pasajeros de los que entran. */
+function cambiarVehiculo(valor) {
+  if (valor === (viaje.vehiculo || 'van')) return;
+  const max = maxPasajerosChery();
+  if (valor === 'chery' && num(viaje.pasajeros) > max) {
+    marcarSeg($('#vehiculo'), viaje.vehiculo || 'van');
+    aviso(`La Chery lleva hasta ${max} pasajeros (hay ${Math.round(num(viaje.pasajeros))}).`);
+    return;
+  }
+  viaje.vehiculo = valor;
+  // Con la Chery maneja Cristian y no hay agencia; al volver a la Van, Marcelo y agencia como siempre
+  viaje.chofer = valor === 'chery' ? 'cristian' : 'marcelo';
+  viaje.porAgencia = valor !== 'chery';
+  // Cambian los precios: el redondeo y el precio a mano ya no valen
+  viaje.redondeo = '';
+  viaje.precioManual = '';
+  pintarTiposViaje();
+  pintarFormulario();
+  refrescar();
+  // El recorrido termina en otro lugar: los km cargados ya no sirven
+  if (num(viaje.kmTotales) || viaje.tramos.some((t) => num(t))) {
+    $('#resultado-km').hidden = true;
+    aviso(valor === 'chery' ? 'La Chery vuelve a Chaco: recalculá los km.' : 'La Van termina en Carpe Diem Art: recalculá los km.');
+  }
+}
+
 let textoActual = '';
 const refrescar = () => (textoActual = actualizar());
 
@@ -288,6 +324,10 @@ function enlazarPrincipal() {
     const el = e.target;
     // Si cambia la ruta, el último cálculo de km deja de valer
     if (el.dataset.parada != null || el.dataset.v === 'origen' || el.dataset.v === 'destino') $('#resultado-km').hidden = true;
+    if (el.dataset.v === 'pasajeros' && esChery(viaje) && num(el.value) > maxPasajerosChery()) {
+      el.value = String(maxPasajerosChery());
+      aviso(`La Chery lleva hasta ${maxPasajerosChery()} pasajeros.`);
+    }
     if (el.dataset.v) {
       poner(viaje, el.dataset.v, el.type === 'checkbox' ? el.checked : el.value);
     } else if (el.dataset.parada != null) viaje.paradas[Number(el.dataset.parada)] = el.value;
@@ -321,6 +361,10 @@ function enlazarPrincipal() {
     const btnSeg = e.target.closest('.seg[data-v] button');
     if (btnSeg) {
       const seg = btnSeg.parentElement;
+      if (seg.dataset.v === 'vehiculo') {
+        cambiarVehiculo(btnSeg.dataset.valor);
+        return;
+      }
       if (seg.dataset.v === 'tipoViaje' && viaje.tipoViaje !== btnSeg.dataset.valor) {
         // Otro tipo de viaje (y quizás otra moneda): el redondeo y el precio a mano ya no valen
         viaje.redondeo = '';
@@ -421,10 +465,11 @@ async function calcularKm() {
   let puntos;
   try {
     // En una tarifa fija sin recogida o dejada escrita, se usa el aeropuerto de la tarifa
-    const fija = tarifaFija(viaje, config);
+    const cfg = configDelViaje(config, viaje); // la Chery vuelve al punto A
+    const fija = tarifaFija(viaje, cfg);
     const origen = viaje.origen.trim() || fija?.origen || '';
     const destino = viaje.destino.trim() || fija?.destino || '';
-    puntos = puntosRuta({ puntoA: config.puntoA, puntoD: config.puntoD, ...viaje, origen, destino });
+    puntos = puntosRuta({ puntoA: cfg.puntoA, puntoD: cfg.puntoD, ...viaje, origen, destino });
   } catch (e) {
     mostrarResultadoKm('error', (c) => c.append(parrafo(e.message)));
     return;
@@ -527,7 +572,11 @@ function actualizarConfigUI() {
   const por100 = (costo, cadaKm) => (num(cadaKm) ? (100 * num(costo)) / num(cadaKm) : 0);
   const base100 = num(c.combustibleLitrosCada100Km) * num(c.combustiblePrecioLitro) + num(c.peajesCada100Km) + por100(c.aceiteCosto, c.aceiteCadaKm) + por100(c.neumaticosCosto, c.neumaticosCadaKm);
   const marcelo100 = num(c.choferHorasCada100Km) * num(c.choferPrecioHora);
-  $('#ejemplo-gastos').textContent = `Cada 100 km: $ ${formatNumero(base100, 0, 0)} (+ $ ${formatNumero(marcelo100, 0, 0)} si viaja Marcelo, + ${formatNumero(num(cfg.agenciaPorcentaje), 0, 2)}% del total si es por agencia).`;
+  const $$f = (n) => `$ ${formatNumero(n, 0, 0)}`;
+  $('#ejemplo-gastos').textContent = `Cada 100 km: ${$$f(base100)} + ${$$f(num(c.gastosFijosPorViaje))} fijos por viaje (+ ${$$f(marcelo100)} si viaja Marcelo, + ${formatNumero(num(cfg.agenciaPorcentaje), 0, 2)}% del total si es por agencia). Marcelo y peajes: en viajes cortos se cuentan como 100 km.`;
+  const ch = configDelViaje(cfg, { vehiculo: 'chery' }).costos;
+  const chery100 = num(ch.combustibleLitrosCada100Km) * num(ch.combustiblePrecioLitro) + num(ch.peajesCada100Km) + por100(ch.aceiteCosto, ch.aceiteCadaKm) + por100(ch.neumaticosCosto, ch.neumaticosCadaKm);
+  $('#ejemplo-chery').textContent = `Cada 100 km: ${$$f(chery100)} + ${$$f(num(ch.gastosFijosPorViaje))} fijos por viaje (nafta al precio de la Van: ${$$f(num(ch.combustiblePrecioLitro))} el litro). Peajes: en viajes cortos se cuentan como 100 km.`;
   const cada = num(cfg.peajes.cadaKm);
   $('#ejemplo-peajes').textContent = cada
     ? `Ejemplo: con 250 km se cobran ${cantidadPeajes(250, cfg.peajes)} peajes.`
@@ -557,6 +606,18 @@ const ETIQUETAS = {
   'costos.aceiteCosto': 'Gastos: costo aceite/service',
   'costos.neumaticosCadaKm': 'Gastos: neumáticos cada km',
   'costos.neumaticosCosto': 'Gastos: costo neumáticos',
+  'costos.gastosFijosPorViaje': 'Gastos: fijos por viaje',
+  'chery.precioKmUSD': 'Chery: precio por km',
+  'chery.precioMinimo.monto': 'Chery: precio mínimo',
+  'chery.tarifasUSD.hotel-ezeiza': 'Chery: Hotel → EZE',
+  'chery.tarifasUSD.ezeiza-hotel': 'Chery: EZE → Hotel',
+  'chery.tarifasUSD.hotel-aeroparque': 'Chery: Hotel → AEP',
+  'chery.tarifasUSD.aeroparque-hotel': 'Chery: AEP → Hotel',
+  'chery.costos.combustibleLitrosCada100Km': 'Chery: litros cada 100 km',
+  'chery.costos.peajesCada100Km': 'Chery: peajes',
+  'chery.costos.aceiteCosto': 'Chery: aceite',
+  'chery.costos.neumaticosCosto': 'Chery: neumáticos',
+  'chery.costos.gastosFijosPorViaje': 'Chery: gastos fijos',
   'distancias.proveedor': 'Servicio para calcular km',
   'distancias.googleApiKey': 'Clave de Google',
   'esperaIncluida.textoAeropuerto': 'Espera incluida (aeropuerto)',

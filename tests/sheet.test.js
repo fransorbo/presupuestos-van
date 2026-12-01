@@ -27,9 +27,10 @@ test('Sheet: la fila trae persona, fecha, total, recogida, dejada y los números
   igual(f.Chofer, 'Marcelo');
   igual(f.Agencia, 'Sí');
   igual(f['Comisión agencia ($)'], 30000);
-  igual(f['Gastos ($)'], 109390);
-  igual(f['Ganancia neta ($)'], 40610);
-  cerca(f['Margen %'], 27.1);
+  igual(f['Gastos ($)'], 112890);
+  igual(f['Ganancia neta ($)'], 37110);
+  cerca(f['Margen %'], 24.7);
+  igual(f.Vehículo, 'Van');
   igual(f.Hora, '08:30');
   igual(f.Pasajeros, '4');
 });
@@ -85,4 +86,13 @@ test('Sheet: envío correcto, error del script y sin conexión', async () => {
   verdadero((await falla(async () => ({ ok: true, json: async () => ({ ok: false, error: 'sin permiso' }) }))).includes('sin permiso'));
   verdadero((await falla(async () => { throw new TypeError('Failed to fetch'); })).includes('conexión'));
   verdadero((await falla(async () => ({ ok: true, json: async () => { throw new Error('html'); } }))).includes('Configuración'));
+});
+
+test('Sheet: columna Vehículo; con la Chery el chofer es Cristian y no hay agencia', () => {
+  const viaje = { vehiculo: 'chery', origen: 'Obelisco', destino: 'Palermo', kmTotales: '100', moneda: 'ARS', chofer: 'marcelo', porAgencia: true, paradas: [] };
+  const f = filaSheet(viaje, calcular(viaje, def()), def(), { creado });
+  igual(f.Vehículo, 'Chery');
+  igual(f.Chofer, 'Cristian');
+  igual(f.Agencia, 'No');
+  igual(f['Comisión agencia ($)'], '');
 });

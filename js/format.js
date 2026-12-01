@@ -53,6 +53,7 @@ export const VARIABLES_PLANTILLA = {
   equivalente: 'Total en la otra moneda, entre paréntesis',
   km: 'Km totales',
   chofer: 'Nombre del chofer',
+  vehiculo: 'Vehículo: "van 🚐" o "USV 🚙" (Chery)',
 };
 
 const lineaExtra = {
@@ -110,7 +111,8 @@ export function textoWhatsApp({ plantilla, viaje, resultado, incluirDesglose, co
     total: formatMoneda(resultado.total, resultado.moneda),
     equivalente: eq ? `(≈ ${formatMoneda(eq.monto, eq.moneda)})` : '',
     km: formatNumero(resultado.km, 0, 2),
-    chofer: config?.choferes?.[viaje.chofer]?.nombre || '',
+    chofer: config?.choferes?.[viaje.vehiculo === 'chery' ? 'cristian' : viaje.chofer]?.nombre || '',
+    vehiculo: viaje.vehiculo === 'chery' ? 'USV 🚙' : 'van 🚐',
   };
 
   const lineas = [];

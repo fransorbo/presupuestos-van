@@ -27,6 +27,18 @@ const NUMERICOS = [
   ['costos.aceiteCosto', 'Gastos: costo del cambio de aceite'],
   ['costos.neumaticosCadaKm', 'Gastos: neumáticos cada cuántos km'],
   ['costos.neumaticosCosto', 'Gastos: costo de los neumáticos'],
+  ['costos.gastosFijosPorViaje', 'Gastos: fijos por viaje'],
+  ['chery.precioKmUSD', 'Chery: precio por km'],
+  ['chery.precioMinimo.monto', 'Chery: precio mínimo'],
+  ['chery.tarifasUSD.hotel-ezeiza', 'Chery: Hotel → EZE'],
+  ['chery.tarifasUSD.ezeiza-hotel', 'Chery: EZE → Hotel'],
+  ['chery.tarifasUSD.hotel-aeroparque', 'Chery: Hotel → AEP'],
+  ['chery.tarifasUSD.aeroparque-hotel', 'Chery: AEP → Hotel'],
+  ['chery.costos.combustibleLitrosCada100Km', 'Chery: litros cada 100 km'],
+  ['chery.costos.peajesCada100Km', 'Chery: peajes'],
+  ['chery.costos.aceiteCosto', 'Chery: aceite'],
+  ['chery.costos.neumaticosCosto', 'Chery: neumáticos'],
+  ['chery.costos.gastosFijosPorViaje', 'Chery: gastos fijos por viaje'],
 ];
 
 export function obtener(obj, ruta) {

@@ -135,3 +135,13 @@ test('WhatsApp: los atajos EZE y AEP se muestran con el nombre completo', () => 
   verdadero(t.includes('Recorrido: Aeropuerto Internacional Ezeiza → Obelisco → Aeroparque Jorge Newbery'), t);
   verdadero(t.includes('1 hora desde que aterriza'), 'EZE cuenta como aeropuerto');
 });
+
+test('mensaje: dice "van" o "USV" según el vehículo', () => {
+  const c = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+  const texto = (vehiculo) => {
+    const viaje = { vehiculo, origen: 'Obelisco', destino: 'Palermo', kmTotales: '50', paradas: [] };
+    return textoWhatsApp({ plantilla: c.plantillaWhatsApp, viaje, resultado: calcular(viaje, c), config: c });
+  };
+  verdadero(texto('van').startsWith('¡Hola! Te paso el presupuesto del viaje en van 🚐'));
+  verdadero(texto('chery').startsWith('¡Hola! Te paso el presupuesto del viaje en USV 🚙'));
+});

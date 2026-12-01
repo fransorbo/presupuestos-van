@@ -6,7 +6,7 @@
 // Si cambia un valor por defecto que también tiene que cambiar en los celulares que ya
 // guardaron su configuración, subir CONFIG_VERSION y agregar la migración en storage.js.
 
-export const CONFIG_VERSION = 6;
+export const CONFIG_VERSION = 7;
 
 export const DEFAULT_CONFIG = {
   version: CONFIG_VERSION,
@@ -49,12 +49,35 @@ export const DEFAULT_CONFIG = {
     choferPrecioHora: 14000,
     combustibleLitrosCada100Km: 11,
     combustiblePrecioLitro: 2490,
-    peajesCada100Km: 7000, // aproximado
+    peajesCada100Km: 7500, // aproximado
+    // Marcelo y los peajes son "fijo mínimo": en viajes de menos de 100 km se cuentan igual que 100 km.
     aceiteCadaKm: 10000, // un cambio de aceite / service cada X km
     aceiteCosto: 800000,
     neumaticosCadaKm: 50000, // un juego de 4 neumáticos cada X km
     neumaticosCosto: 1000000,
+    gastosFijosPorViaje: 3000, // garage, seguros, patente, CNRT, mecánico, VTV, etc. (por cada viaje)
     // La comisión de la agencia (agenciaPorcentaje) se suma solo si el viaje es por agencia.
+  },
+
+  // Chery (USV personal de Cristian): se elige arriba de todo en cada viaje (por defecto, Van).
+  // Sale y vuelve al punto A, siempre maneja Cristian y no hay viajes por agencia.
+  // Lo que no está acá (tipo de cambio, redondeo, recargo country, precio del litro) es igual que en la Van.
+  chery: {
+    precioKmUSD: 0.7,
+    precioMinimo: { monto: 65000, moneda: 'ARS' },
+    // Tarifas fijas en USD, por id de tarifasFijas
+    tarifasUSD: { 'hotel-ezeiza': 70, 'ezeiza-hotel': 75, 'hotel-aeroparque': 55, 'aeroparque-hotel': 65 },
+    maxPasajeros: 4,
+    // Gastos en pesos (los que no están acá se toman de los de la Van)
+    costos: {
+      combustibleLitrosCada100Km: 8,
+      peajesCada100Km: 7500,
+      aceiteCadaKm: 100, // $ 4.000 cada 100 km
+      aceiteCosto: 4000,
+      neumaticosCadaKm: 100, // $ 1.400 cada 100 km
+      neumaticosCosto: 1400,
+      gastosFijosPorViaje: 1800,
+    },
   },
 
   // Botón "Calcular km": de dónde se sacan los km de la ruta.
@@ -127,7 +150,7 @@ export const DEFAULT_CONFIG = {
   // Plantilla del texto de WhatsApp. Variables disponibles: ver VARIABLES_PLANTILLA en format.js.
   // Si todas las variables de una línea quedan vacías (por ejemplo, sin fecha), esa línea se omite.
   plantillaWhatsApp: [
-    '¡Hola! Te paso el presupuesto del viaje en van 🚐',
+    '¡Hola! Te paso el presupuesto del viaje en {vehiculo}',
     '',
     '📍 Recorrido: {recorrido}',
     '📅 Fecha: {fecha}',

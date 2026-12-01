@@ -29,6 +29,13 @@
   <!-- ===================== PANTALLA PRINCIPAL ===================== -->
   <main id="vista-principal" class="vista">
 
+    <section class="card card-vehiculo">
+      <div class="seg vehiculo" data-v="vehiculo" id="vehiculo" role="group" aria-label="Vehículo">
+        <button type="button" data-valor="van"><span class="emoji" aria-hidden="true">🚐</span>Van</button>
+        <button type="button" data-valor="chery"><span class="emoji" aria-hidden="true">🚙</span>Chery</button>
+      </div>
+    </section>
+
     <section class="card">
       <div class="card-titulo">
         <h2>Tipo de viaje</h2>
@@ -97,7 +104,7 @@
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" id="card-chofer">
       <h2>Chofer</h2>
       <div class="seg" data-v="chofer" role="group" aria-label="Chofer">
         <button type="button" data-valor="cristian">Cristian</button>
@@ -105,7 +112,7 @@
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" id="card-agencia">
       <div class="interruptor sin-borde">
         <label for="por-agencia"><span class="titulo-switch">Viaje por agencia</span><span class="ayuda" id="ayuda-agencia"></span></label>
         <input id="por-agencia" type="checkbox" role="switch" class="switch" data-v="porAgencia">
@@ -122,7 +129,8 @@
         <label class="campo"><span class="etq">Fecha</span><input type="date" data-v="fecha"></label>
         <label class="campo"><span class="etq">Hora</span><input type="time" data-v="hora"></label>
       </div>
-      <label class="campo"><span class="etq">Pasajeros</span><input type="text" inputmode="numeric" data-v="pasajeros" placeholder="—" autocomplete="off"></label>
+      <label class="campo"><span class="etq">Pasajeros</span><input type="text" inputmode="numeric" data-v="pasajeros" placeholder="—" autocomplete="off">
+        <span class="ayuda" id="ayuda-pasajeros"></span></label>
     </details>
 
     <section class="card" id="card-extras">
@@ -240,7 +248,7 @@
       </section>
 
       <section class="card">
-        <h2>Precios</h2>
+        <h2>Precios de la Van</h2>
         <label class="campo"><span class="etq">Precio por km</span>
           <span class="con-sufijo prefijo"><span class="sufijo">USD</span><input type="text" inputmode="decimal" data-c="precioKmUSD" data-tipo="numero"></span></label>
         <div class="campo"><label class="etq" for="cfg-minimo">Precio mínimo (viajes por km)</label>
@@ -278,7 +286,7 @@
       </section>
 
       <section class="card">
-        <h2>Tarifas fijas</h2>
+        <h2>Tarifas fijas de la Van</h2>
         <p class="nota">Precio cerrado en USD: no se suma nada ni se aplica el mínimo.</p>
         <div class="fila">
           <label class="campo"><span class="etq">Hotel → EZE</span>
@@ -302,7 +310,7 @@
       </section>
 
       <section class="card">
-        <h2>Gastos variables</h2>
+        <h2>Gastos de la Van</h2>
         <p class="nota">Valores en pesos. Se calculan según los km de cada viaje y se muestran solo en la app (con la ganancia neta y el margen), nunca en el mensaje.</p>
         <div class="fila">
           <label class="campo"><span class="etq">Marcelo: horas cada 100 km</span>
@@ -331,7 +339,49 @@
           <label class="campo"><span class="etq">Costo de las 4</span>
             <span class="con-sufijo prefijo"><span class="sufijo">$</span><input type="text" inputmode="decimal" data-c="costos.neumaticosCosto" data-tipo="numero"></span></label>
         </div>
+        <label class="campo"><span class="etq">Gastos fijos por viaje</span>
+          <span class="con-sufijo prefijo"><span class="sufijo">$</span><input type="text" inputmode="decimal" data-c="costos.gastosFijosPorViaje" data-tipo="numero"></span>
+          <span class="ayuda">Garage, seguros, patente, CNRT, mecánico, VTV, etc.</span></label>
         <p class="ayuda" id="ejemplo-gastos"></p>
+      </section>
+
+      <section class="card">
+        <h2>Chery (USV)</h2>
+        <p class="nota">Sale y vuelve a la salida (A), siempre maneja Cristian y no hay viajes por agencia. Tipo de cambio, redondeo y recargo country son los mismos que en la Van.</p>
+        <label class="campo"><span class="etq">Precio por km</span>
+          <span class="con-sufijo prefijo"><span class="sufijo">USD</span><input type="text" inputmode="decimal" data-c="chery.precioKmUSD" data-tipo="numero"></span></label>
+        <label class="campo"><span class="etq">Precio mínimo (viajes por km)</span>
+          <span class="con-sufijo prefijo"><span class="sufijo">$</span><input type="text" inputmode="decimal" data-c="chery.precioMinimo.monto" data-tipo="numero"></span></label>
+        <p class="nota">Tarifas fijas (USD)</p>
+        <div class="fila">
+          <label class="campo"><span class="etq">Hotel → EZE</span>
+            <span class="con-sufijo prefijo"><span class="sufijo">USD</span><input type="text" inputmode="decimal" data-c="chery.tarifasUSD.hotel-ezeiza" data-tipo="numero"></span></label>
+          <label class="campo"><span class="etq">EZE → Hotel</span>
+            <span class="con-sufijo prefijo"><span class="sufijo">USD</span><input type="text" inputmode="decimal" data-c="chery.tarifasUSD.ezeiza-hotel" data-tipo="numero"></span></label>
+        </div>
+        <div class="fila">
+          <label class="campo"><span class="etq">Hotel → AEP</span>
+            <span class="con-sufijo prefijo"><span class="sufijo">USD</span><input type="text" inputmode="decimal" data-c="chery.tarifasUSD.hotel-aeroparque" data-tipo="numero"></span></label>
+          <label class="campo"><span class="etq">AEP → Hotel</span>
+            <span class="con-sufijo prefijo"><span class="sufijo">USD</span><input type="text" inputmode="decimal" data-c="chery.tarifasUSD.aeroparque-hotel" data-tipo="numero"></span></label>
+        </div>
+        <p class="nota">Gastos (en pesos)</p>
+        <div class="fila">
+          <label class="campo"><span class="etq">Nafta: litros cada 100 km</span>
+            <span class="con-sufijo"><input type="text" inputmode="decimal" data-c="chery.costos.combustibleLitrosCada100Km" data-tipo="numero"><span class="sufijo">l</span></span></label>
+          <label class="campo"><span class="etq">Peajes cada 100 km</span>
+            <span class="con-sufijo prefijo"><span class="sufijo">$</span><input type="text" inputmode="decimal" data-c="chery.costos.peajesCada100Km" data-tipo="numero"></span></label>
+        </div>
+        <div class="fila">
+          <label class="campo"><span class="etq">Aceite cada 100 km</span>
+            <span class="con-sufijo prefijo"><span class="sufijo">$</span><input type="text" inputmode="decimal" data-c="chery.costos.aceiteCosto" data-tipo="numero"></span></label>
+          <label class="campo"><span class="etq">Neumáticos cada 100 km</span>
+            <span class="con-sufijo prefijo"><span class="sufijo">$</span><input type="text" inputmode="decimal" data-c="chery.costos.neumaticosCosto" data-tipo="numero"></span></label>
+        </div>
+        <label class="campo"><span class="etq">Gastos fijos por viaje</span>
+          <span class="con-sufijo prefijo"><span class="sufijo">$</span><input type="text" inputmode="decimal" data-c="chery.costos.gastosFijosPorViaje" data-tipo="numero"></span>
+          <span class="ayuda">Garage, seguros, patente, mecánico, VTV, etc.</span></label>
+        <p class="ayuda" id="ejemplo-chery"></p>
       </section>
 
       <section class="card">

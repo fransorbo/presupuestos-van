@@ -153,6 +153,9 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--acento); ou
 .resultado-km li { margin-bottom: 4px; }
 
 /* ---------- tipo de viaje ---------- */
+.card-vehiculo { padding-top: 12px; padding-bottom: 12px; }
+.seg.vehiculo button { font-size: 16px; font-weight: 600; }
+.seg.vehiculo .emoji { margin-right: 8px; }
 .seg.tipos { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
 .seg.tipos button { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 46px; padding: 0 14px; text-align: left; min-width: 0; }
 .seg.tipos button[data-valor="km"] { grid-column: 1 / -1; }

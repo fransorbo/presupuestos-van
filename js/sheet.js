@@ -1,6 +1,7 @@
 // Guardado de presupuestos en Google Sheets, a través de un Apps Script publicado como aplicación web
 // (ver apps-script/GuardarPresupuesto.gs). Cada guardado agrega una fila.
 import { expandirAlias } from './maps.js';
+import { viajeDelVehiculo, esChery } from './calc.js';
 
 const redondear = (v, dec = 0) => (Number.isFinite(v) ? Math.round(v * 10 ** dec) / 10 ** dec : '');
 
@@ -13,7 +14,8 @@ export function esUrlSheet(url) {
  * Arma la fila para el Sheet. Las claves son los encabezados de las columnas (en este orden).
  * Fechas: 'AAAA-MM-DD' (Fecha) y fecha-hora ISO (Creado); el script las convierte en fechas del Sheet.
  */
-export function filaSheet(viaje, r, config, { persona = '', fecha = '', creado = new Date() } = {}) {
+export function filaSheet(viajeOriginal, r, config, { persona = '', fecha = '', creado = new Date() } = {}) {
+  const viaje = viajeDelVehiculo(viajeOriginal);
   const tc = Number(r.tipoCambio) || 0;
   const aPesos = (usd) => (tc ? redondear(usd * tc) : '');
   const totalPesos = r.moneda === 'ARS' ? redondear(r.total) : aPesos(r.totalUSD);
@@ -34,6 +36,7 @@ export function filaSheet(viaje, r, config, { persona = '', fecha = '', creado =
     Hora: viaje.hora || '',
     Pasajeros: viaje.pasajeros ? String(viaje.pasajeros).trim() : '',
     Paradas: paradas.join(' → '),
+    Vehículo: esChery(viaje) ? 'Chery' : 'Van',
     'Tipo de viaje': r.tarifaFija ? r.tarifaFija.nombre || r.tarifaFija.corto : 'Por km',
     Km: r.km ? redondear(r.km, 1) : '',
     Chofer: chofer,

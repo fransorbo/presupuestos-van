@@ -44,6 +44,7 @@ function escribir(clave, valor) {
  * v3 → v4: el redondeo en pesos pasa a $ 10.000.
  * v4 → v5: pasan a ser 4 tarifas fijas (se suman las vueltas desde el aeropuerto); se conservan los precios cargados.
  * v5 → v6: el recargo country por defecto pasa de 5% a 15% (si alguien puso otro valor, se respeta).
+ * v6 → v7: se suma la Chery. Peajes de la Van de $ 7.000 a $ 7.500 y el mensaje dice el vehículo ({vehiculo}).
  */
 export function migrar(guardado) {
   if (!esObjeto(guardado)) return guardado;
@@ -66,6 +67,10 @@ export function migrar(guardado) {
     g.tarifasFijas = DEFAULT_CONFIG.tarifasFijas.map((t) => ({ ...clonar(t), usd: precios[t.id] ?? t.usd }));
   }
   if ((g.version ?? CONFIG_VERSION) < 6 && g.countryPorcentaje === 5) delete g.countryPorcentaje;
+  if ((g.version ?? CONFIG_VERSION) < 7) {
+    if (esObjeto(g.costos) && g.costos.peajesCada100Km === 7000) delete g.costos.peajesCada100Km;
+    if (typeof g.plantillaWhatsApp === 'string') g.plantillaWhatsApp = g.plantillaWhatsApp.replace(/viaje en van 🚐/g, 'viaje en {vehiculo}');
+  }
   g.version = CONFIG_VERSION;
   return g;
 }
