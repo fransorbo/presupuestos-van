@@ -121,6 +121,38 @@ export function configDelViaje(config, viaje) {
   };
 }
 
+/**
+ * Botón ⇅: invierte el recorrido. Intercambia recogida y dejada, da vuelta las paradas y,
+ * si hay una tarifa fija, pasa a la de vuelta (Hotel → EZE ⇄ EZE → Hotel).
+ * Los km cargados se borran (A y D no cambian, así que el recorrido completo es otro).
+ * @returns {{ viaje, kmBorrados: boolean, tarifaCambiada: boolean }}
+ */
+export function invertirRecorrido(viaje, config) {
+  const v = { ...viaje, origen: viaje.destino || '', destino: viaje.origen || '', paradas: [...(viaje.paradas || [])].reverse() };
+  const fija = tarifaFija(viaje, configDelViaje(config, viaje));
+  let tarifaCambiada = false;
+  if (fija) {
+    const vuelta = (config.tarifasFijas || []).find(
+      (t) => t.id !== fija.id && ((fija.destino && t.origen === fija.destino) || (fija.origen && t.destino === fija.origen))
+    );
+    if (vuelta) {
+      v.tipoViaje = vuelta.id;
+      tarifaCambiada = true;
+    }
+  }
+  const kmBorrados = kmDelViaje({ ...viaje, modoTramos: false }) > 0 || (viaje.tramos || []).some((t) => num(t) > 0);
+  if (kmBorrados) {
+    v.kmTotales = '';
+    v.tramos = (viaje.tramos || []).map(() => '');
+  }
+  // Cambia el precio: el redondeo y el precio a mano ya no valen
+  if (kmBorrados || tarifaCambiada) {
+    v.redondeo = '';
+    v.precioManual = '';
+  }
+  return { viaje: v, kmBorrados, tarifaCambiada };
+}
+
 /** Tarifa fija elegida en el viaje (o undefined si el viaje es por km). */
 export function tarifaFija(viaje, config) {
   if (!viaje.tipoViaje || viaje.tipoViaje === 'km') return undefined;

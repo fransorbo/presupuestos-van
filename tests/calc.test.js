@@ -1,5 +1,5 @@
 import { test, igual, cerca, verdadero } from './runner.js';
-import { calcular, num, parsearNumero, aUSD, cantidadPeajes, kmDelViaje, nombresTramos, redondearA, redondearHacia, configDelViaje } from '../js/calc.js';
+import { calcular, num, parsearNumero, aUSD, cantidadPeajes, kmDelViaje, nombresTramos, redondearA, redondearHacia, configDelViaje, invertirRecorrido } from '../js/calc.js';
 import { DEFAULT_CONFIG } from '../js/config.js';
 
 // Configuración real por defecto
@@ -347,4 +347,32 @@ test('Chery: tarifas fijas propias y el recorrido vuelve al punto A', () => {
   igual(cc.nombreD, 'Chaco');
   igual(configDelViaje(c, { vehiculo: 'van' }), c);
   igual(configDelViaje(cc, { vehiculo: 'chery' }).tarifasFijas, cc.tarifasFijas, 'aplicarlo dos veces da lo mismo');
+});
+
+test('invertir recorrido: intercambia B y C, da vuelta las paradas y borra los km', () => {
+  const v = { origen: 'Obelisco', destino: 'Palermo', paradas: ['Uno', 'Dos'], kmTotales: '40', tramos: ['1', '2', '3', '4', '5'], tipoViaje: 'km', redondeo: 'arriba', precioManual: '90000' };
+  const r = invertirRecorrido(v, def());
+  igual(r.viaje.origen, 'Palermo');
+  igual(r.viaje.destino, 'Obelisco');
+  igual(r.viaje.paradas, ['Dos', 'Uno']);
+  igual(r.viaje.kmTotales, '');
+  igual(r.viaje.tramos, ['', '', '', '', '']);
+  igual(r.kmBorrados, true);
+  igual(r.viaje.redondeo, '');
+  igual(r.viaje.precioManual, '');
+  igual(v.paradas, ['Uno', 'Dos'], 'no toca el viaje original');
+  const sinKm = invertirRecorrido({ origen: 'A', destino: '', paradas: [], tramos: ['', '', ''] }, def());
+  igual(sinKm.kmBorrados, false);
+  igual(sinKm.viaje.destino, 'A');
+});
+
+test('invertir recorrido: la tarifa fija pasa a la de vuelta (también con la Chery)', () => {
+  const ida = (id, vehiculo) => invertirRecorrido({ tipoViaje: id, vehiculo, origen: 'Hotel X', destino: '', paradas: [] }, def()).viaje.tipoViaje;
+  igual(ida('hotel-ezeiza'), 'ezeiza-hotel');
+  igual(ida('ezeiza-hotel'), 'hotel-ezeiza');
+  igual(ida('hotel-aeroparque'), 'aeroparque-hotel');
+  igual(ida('aeroparque-hotel', 'chery'), 'hotel-aeroparque');
+  const r = invertirRecorrido({ tipoViaje: 'hotel-ezeiza', origen: 'Hotel X', destino: '', paradas: [] }, def());
+  igual(r.viaje.destino, 'Hotel X');
+  igual(calcular(r.viaje, def()).total, 110);
 });

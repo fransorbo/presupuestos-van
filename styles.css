@@ -171,6 +171,15 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--acento); ou
 .direccion { font-size: 15px; font-weight: 600; }
 .con-boton { display: flex; gap: 8px; }
 .con-boton input { flex: 1; min-width: 0; }
+.tramo-bc { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.tramo-bc-campos { flex: 1; min-width: 0; }
+.tramo-bc-campos > .campo:last-child { margin-bottom: 0; }
+.btn-invertir {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 1px solid var(--borde); border-radius: 50%; background: var(--campo); color: var(--texto); cursor: pointer;
+}
+.btn-invertir svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.btn-invertir:active { transform: scale(0.94); }
 .btn-quitar { flex: none; width: 48px; border: 1px solid var(--borde); background: var(--campo); color: var(--suave); border-radius: 12px; font-size: 16px; cursor: pointer; }
 .parada { margin-bottom: 10px; }
 

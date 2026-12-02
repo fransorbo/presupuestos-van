@@ -53,6 +53,8 @@
         <span class="chip">A</span>
         <div><div class="etq">Salida</div><div id="texto-punto-a" class="direccion"></div></div>
       </div>
+      <div class="tramo-bc">
+      <div class="tramo-bc-campos">
       <label class="campo">
         <span class="etq"><span class="chip">B</span> Recogida</span>
         <input type="text" data-v="origen" placeholder="Dirección de recogida (o EZE / AEP)" autocomplete="off" autocapitalize="words" enterkeyhint="next">
@@ -65,6 +67,11 @@
         <input type="text" data-v="destino" placeholder="Dirección de dejada (o EZE / AEP)" autocomplete="off" autocapitalize="words" enterkeyhint="done">
         <span class="ayuda destacada" id="ayuda-destino"></span>
       </label>
+      </div>
+      <button type="button" class="btn-invertir" id="btn-invertir" aria-label="Invertir recogida y dejada" title="Invertir recogida y dejada">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V5M4 9l4-4 4 4"/><path d="M16 4v15M12 15l4 4 4-4"/></svg>
+      </button>
+      </div>
       <div class="punto punto-base">
         <span class="chip">D</span>
         <div><div class="etq">Llegada (fin del recorrido)</div><div id="texto-punto-d" class="direccion"></div></div>

@@ -1,5 +1,5 @@
 // Interfaz: conecta el formulario con la lógica (calc.js) y el guardado (storage.js).
-import { calcular, nombresTramos, num, parsearNumero, cantidadPeajes, tarifaFija, configDelViaje, esChery } from './calc.js';
+import { calcular, nombresTramos, num, parsearNumero, cantidadPeajes, tarifaFija, configDelViaje, esChery, invertirRecorrido } from './calc.js';
 import { formatMoneda, formatNumero, formatHora, textoWhatsApp, textoEspera, VARIABLES_PLANTILLA } from './format.js';
 import { urlGoogleMaps, urlWhatsApp, puntosIntermedios, esAeropuerto, expandirAlias, MAX_PARADAS_MAPS_MOVIL } from './maps.js';
 import { validarConfig, obtener } from './validar.js';
@@ -7,7 +7,7 @@ import { cargarConfig, guardarConfig, restablecerConfig, cargarViaje, guardarVia
 import { puntosRuta, calcularKmRuta, ErrorKm } from './distancias.js';
 import { filaSheet, enviarAlSheet, esUrlSheet } from './sheet.js';
 
-export const VERSION_APP = '1.8.0';
+export const VERSION_APP = '1.9.0';
 
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
@@ -406,6 +406,20 @@ function enlazarPrincipal() {
   });
 
   $('#btn-calcular-km').addEventListener('click', calcularKm);
+
+  $('#btn-invertir').addEventListener('click', () => {
+    if (!viaje.origen.trim() && !viaje.destino.trim() && !viaje.paradas.some((p) => p.trim())) {
+      aviso('Primero escribí la recogida o la dejada.');
+      return;
+    }
+    const r = invertirRecorrido(viaje, config);
+    viaje = r.viaje;
+    $('#resultado-km').hidden = true;
+    pintarTiposViaje();
+    pintarFormulario();
+    refrescar();
+    aviso(r.kmBorrados ? 'Recorrido invertido: recalculá los km.' : 'Recorrido invertido.');
+  });
 
   $('#btn-maps').addEventListener('click', (e) => {
     if (e.currentTarget.getAttribute('aria-disabled')) {
