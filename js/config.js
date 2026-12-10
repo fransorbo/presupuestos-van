@@ -59,7 +59,7 @@ export const DEFAULT_CONFIG = {
     // La comisión de la agencia (agenciaPorcentaje) se suma solo si el viaje es por agencia.
   },
 
-  // Chery (USV personal de Cristian): se elige arriba de todo en cada viaje (por defecto, Van).
+  // Chery (SUV personal de Cristian): se elige arriba de todo en cada viaje (por defecto, Van).
   // Sale y vuelve al punto A, siempre maneja Cristian y no hay viajes por agencia.
   // Lo que no está acá (tipo de cambio, redondeo, recargo country, precio del litro) es igual que en la Van.
   chery: {

@@ -7,7 +7,7 @@ import { cargarConfig, guardarConfig, restablecerConfig, cargarViaje, guardarVia
 import { puntosRuta, calcularKmRuta, ErrorKm } from './distancias.js';
 import { filaSheet, enviarAlSheet, esUrlSheet } from './sheet.js';
 
-export const VERSION_APP = '1.9.0';
+export const VERSION_APP = '1.9.1';
 
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
