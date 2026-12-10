@@ -68,16 +68,16 @@ test('WhatsApp: siempre informa que incluye peajes y espera', () => {
   verdadero(mensaje({ ...viaje, origen: 'Hotel Alvear' }).includes('El precio incluye peajes y espera.'));
 });
 
-test('WhatsApp: recogida en aeropuerto → espera de 1 hora desde el aterrizaje', () => {
+test('WhatsApp: recogida en aeropuerto → 15 minutos y además 1 hora desde el aterrizaje', () => {
   const t1 = mensaje(viaje);
-  verdadero(t1.includes('1 hora desde que aterriza el vuelo, al que le hacemos seguimiento'), t1);
-  verdadero(!t1.includes('15 minutos'));
+  verdadero(t1.includes('La espera es de 15 minutos en domicilios y hoteles. En el aeropuerto, la espera es de 1 hora desde que aterriza el vuelo, al que le hacemos seguimiento.'), t1);
+  verdadero(mensaje({ ...viaje, origen: 'Hotel Alvear', paradas: ['EZE'] }).includes('1 hora desde que aterriza'), 'una parada en el aeropuerto también cuenta');
   verdadero(mensaje({ ...viaje, origen: 'Aeropuerto Ministro Pistarini, Ezeiza' }).includes('1 hora desde que aterriza'));
 });
 
-test('WhatsApp: recogida en otro lugar → espera de 15 minutos', () => {
+test('WhatsApp: recogida en otro lugar → solo espera de 15 minutos', () => {
   const t = mensaje({ ...viaje, origen: 'Hotel Alvear, CABA', destino: 'Aeroparque' });
-  verdadero(t.includes('La espera es de 15 minutos.'), t);
+  verdadero(t.includes('La espera es de 15 minutos en domicilios y hoteles.'), t);
   verdadero(!t.includes('aterriza'), 'que el destino sea un aeropuerto no cuenta');
 });
 

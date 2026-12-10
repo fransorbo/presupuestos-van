@@ -1,13 +1,13 @@
 // Interfaz: conecta el formulario con la lógica (calc.js) y el guardado (storage.js).
 import { calcular, nombresTramos, num, parsearNumero, cantidadPeajes, tarifaFija, configDelViaje, esChery, invertirRecorrido } from './calc.js';
-import { formatMoneda, formatNumero, formatHora, textoWhatsApp, textoEspera, VARIABLES_PLANTILLA } from './format.js';
+import { formatMoneda, formatNumero, formatHora, textoWhatsApp, textoEspera, hayRecogidaEnAeropuerto, VARIABLES_PLANTILLA } from './format.js';
 import { urlGoogleMaps, urlWhatsApp, puntosIntermedios, esAeropuerto, expandirAlias, MAX_PARADAS_MAPS_MOVIL } from './maps.js';
 import { validarConfig, obtener } from './validar.js';
 import { cargarConfig, guardarConfig, restablecerConfig, cargarViaje, guardarViaje, exportarJSON, importarJSON, cacheDirecciones } from './storage.js';
 import { puntosRuta, calcularKmRuta, ErrorKm } from './distancias.js';
 import { filaSheet, enviarAlSheet, esUrlSheet } from './sheet.js';
 
-export const VERSION_APP = '1.9.1';
+export const VERSION_APP = '1.9.2';
 
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
@@ -167,14 +167,15 @@ function actualizar() {
 
   // Espera incluida según la recogida
   const ayudaEspera = $('#ayuda-espera-incluida');
-  const enAeropuerto = esAeropuerto(viaje.origen, config.palabrasAeropuerto);
+  const recogidas = [viaje.origen, ...viaje.paradas].map(expandirAlias);
+  const enAeropuerto = hayRecogidaEnAeropuerto(recogidas, config);
   // Atajos EZE / AEP: se muestra a qué dirección corresponden
   const atajo = (texto) => {
     const completa = expandirAlias(texto);
     return completa && completa !== String(texto || '').trim() ? `✈️ ${completa}` : '';
   };
   const nombreB = atajo(viaje.origen);
-  ayudaEspera.textContent = viaje.origen.trim() ? `${nombreB ? nombreB + '. ' : enAeropuerto ? '✈️ Aeropuerto. ' : ''}${textoEspera(viaje.origen, config)}` : '';
+  ayudaEspera.textContent = viaje.origen.trim() ? `${nombreB ? nombreB + '. ' : enAeropuerto ? '✈️ Aeropuerto. ' : ''}${textoEspera(recogidas, config)}` : '';
   $('#ayuda-destino').textContent = atajo(viaje.destino);
   $$('[data-ayuda-parada]').forEach((el) => (el.textContent = atajo(viaje.paradas[Number(el.dataset.ayudaParada)])));
   ayudaEspera.classList.toggle('destacada', enAeropuerto);
@@ -635,7 +636,7 @@ const ETIQUETAS = {
   'distancias.proveedor': 'Servicio para calcular km',
   'distancias.googleApiKey': 'Clave de Google',
   'esperaIncluida.textoAeropuerto': 'Espera incluida (aeropuerto)',
-  'esperaIncluida.textoNormal': 'Espera incluida (otros lugares)',
+  'esperaIncluida.textoNormal': 'Espera incluida (siempre)',
   esperaPorHoraUSD: 'Tarifa de espera',
   hotelPorNocheUSD: 'Hotel por noche',
   'peajes.cadaKm': 'Peajes: cada km',

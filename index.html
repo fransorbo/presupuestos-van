@@ -440,11 +440,11 @@
 
       <section class="card">
         <h2>Espera incluida</h2>
-        <p class="nota">El mensaje siempre dice que el precio incluye peajes y espera, y agrega uno de estos textos según la recogida.</p>
-        <label class="campo"><span class="etq">Si la recogida es en Ezeiza o Aeroparque</span>
-          <textarea rows="3" data-c="esperaIncluida.textoAeropuerto"></textarea></label>
-        <label class="campo"><span class="etq">Si la recogida es en otro lugar</span>
+        <p class="nota">El mensaje siempre dice que el precio incluye peajes y espera, con el primer texto. Si hay una recogida en Ezeiza o Aeroparque, agrega también el segundo.</p>
+        <label class="campo"><span class="etq">Siempre (domicilios y hoteles)</span>
           <textarea rows="2" data-c="esperaIncluida.textoNormal"></textarea></label>
+        <label class="campo"><span class="etq">Además, si hay recogida en Ezeiza o Aeroparque</span>
+          <textarea rows="3" data-c="esperaIncluida.textoAeropuerto"></textarea></label>
       </section>
 
       <section class="card">

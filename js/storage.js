@@ -71,6 +71,11 @@ export function migrar(guardado) {
     if (esObjeto(g.costos) && g.costos.peajesCada100Km === 7000) delete g.costos.peajesCada100Km;
     if (typeof g.plantillaWhatsApp === 'string') g.plantillaWhatsApp = g.plantillaWhatsApp.replace(/viaje en van 🚐/g, 'viaje en {vehiculo}');
   }
+  if ((g.version ?? CONFIG_VERSION) < 8 && esObjeto(g.esperaIncluida)) {
+    // Textos de espera nuevos (los 15 minutos van siempre): se reemplazan solo si eran los de antes
+    if (g.esperaIncluida.textoNormal === 'La espera es de 15 minutos.') delete g.esperaIncluida.textoNormal;
+    if (g.esperaIncluida.textoAeropuerto === 'La espera es de 1 hora desde que aterriza el vuelo, al que le hacemos seguimiento.') delete g.esperaIncluida.textoAeropuerto;
+  }
   g.version = CONFIG_VERSION;
   return g;
 }
