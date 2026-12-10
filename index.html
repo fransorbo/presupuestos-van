@@ -58,7 +58,7 @@
       <label class="campo">
         <span class="etq"><span class="chip">B</span> Recogida</span>
         <input type="text" data-v="origen" placeholder="Dirección de recogida (o EZE / AEP)" autocomplete="off" autocapitalize="words" enterkeyhint="next">
-        <span class="ayuda" id="ayuda-espera-incluida"></span>
+        <span class="ayuda" id="ayuda-origen"></span>
       </label>
       <div id="paradas"></div>
       <button type="button" class="btn-texto" id="btn-agregar-parada">+ Agregar parada</button>
@@ -440,11 +440,11 @@
 
       <section class="card">
         <h2>Espera incluida</h2>
-        <p class="nota">El mensaje siempre dice que el precio incluye peajes y espera, con el primer texto. Si hay una recogida en Ezeiza o Aeroparque, agrega también el segundo.</p>
-        <label class="campo"><span class="etq">Siempre (domicilios y hoteles)</span>
-          <textarea rows="2" data-c="esperaIncluida.textoNormal"></textarea></label>
-        <label class="campo"><span class="etq">Además, si hay recogida en Ezeiza o Aeroparque</span>
+        <p class="nota">El mensaje siempre dice que el precio incluye peajes y espera, y agrega uno de estos textos.</p>
+        <label class="campo"><span class="etq">Si hay una recogida en Ezeiza o Aeroparque</span>
           <textarea rows="3" data-c="esperaIncluida.textoAeropuerto"></textarea></label>
+        <label class="campo"><span class="etq">Si no (domicilios y hoteles)</span>
+          <textarea rows="2" data-c="esperaIncluida.textoNormal"></textarea></label>
       </section>
 
       <section class="card">

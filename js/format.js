@@ -46,7 +46,7 @@ export const VARIABLES_PLANTILLA = {
   fecha: 'Fecha del viaje',
   hora: 'Hora del viaje',
   pasajeros: 'Cantidad de pasajeros',
-  espera: 'Espera incluida (15 minutos; si hay una recogida en un aeropuerto, se agrega la hora desde el aterrizaje)',
+  espera: 'Espera incluida (1 hora desde el aterrizaje si hay una recogida en un aeropuerto; si no, 15 minutos)',
   extras: 'Extras con costo (espera adicional, hotel, estacionamiento)',
   desglose: 'Detalle de precios (si está activado)',
   total: 'Total en la moneda elegida',
@@ -145,11 +145,9 @@ export function hayRecogidaEnAeropuerto(recogidas, config) {
   return lista.some((d) => esAeropuerto(d, config?.palabrasAeropuerto || []));
 }
 
-/** Texto de la espera incluida: siempre la normal (15 minutos) y, si hay recogida en un aeropuerto, también la de 1 hora. */
+/** Texto de la espera incluida: si hay recogida en un aeropuerto, solo la de 1 hora; si no, la de 15 minutos. */
 export function textoEspera(recogidas, config) {
   const e = config?.esperaIncluida;
   if (!e) return '';
-  const textos = [e.textoNormal];
-  if (hayRecogidaEnAeropuerto(recogidas, config)) textos.push(e.textoAeropuerto);
-  return textos.map((t) => String(t || '').trim()).filter(Boolean).join(' ');
+  return String((hayRecogidaEnAeropuerto(recogidas, config) ? e.textoAeropuerto : e.textoNormal) || '').trim();
 }

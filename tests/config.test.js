@@ -80,7 +80,7 @@ test('migración v1 → v2: toma el precio por km, el punto A y la plantilla nue
   igual(r.puntoA, DEFAULT_CONFIG.puntoA);
   igual(r.plantillaWhatsApp, DEFAULT_CONFIG.plantillaWhatsApp);
   igual(r.countryPorcentaje, 8);
-  igual(r.version, 8);
+  igual(r.version, 9);
   // Una configuración actual guardada no se toca
   const v3 = combinar(DEFAULT_CONFIG, migrar({ ...r, precioKmUSD: 1.5, tipoCambio: 1600 }));
   igual(v3.precioKmUSD, 1.5);
@@ -101,7 +101,7 @@ test('migración v3 → v4: el redondeo en pesos pasa a $ 10.000 y el de USD se 
   const v3 = { version: 3, redondeo: { multiploUSD: 10, multiploARS: 1000 } };
   const r = combinar(DEFAULT_CONFIG, migrar(v3));
   igual(r.redondeo, { multiploUSD: 10, multiploARS: 10000 });
-  igual(r.version, 8);
+  igual(r.version, 9);
 });
 
 test('migración v4 → v5: 4 tarifas fijas, conservando los precios que ya estaban cargados', () => {
@@ -116,7 +116,7 @@ test('migración v4 → v5: 4 tarifas fijas, conservando los precios que ya esta
     ['hotel-aeroparque', 'Hotel → AEP', 85],
     ['aeroparque-hotel', 'AEP → Hotel', 90],
   ]);
-  igual(r.version, 8);
+  igual(r.version, 9);
 });
 
 test('recargo country: 15% por defecto; la migración v5 → v6 cambia el 5% viejo y respeta otros valores', () => {
@@ -145,4 +145,10 @@ test('migración v7 → v8: textos de espera nuevos, salvo que se hayan cambiado
   const p = combinar(DEFAULT_CONFIG, migrar({ version: 7, esperaIncluida: { textoNormal: 'Mi texto', textoAeropuerto: 'Otro' } }));
   igual(p.esperaIncluida.textoNormal, 'Mi texto');
   igual(p.esperaIncluida.textoAeropuerto, 'Otro');
+});
+
+test('migración v8 → v9: el texto de aeropuerto vuelve a ir solo', () => {
+  const r = combinar(DEFAULT_CONFIG, migrar({ version: 8, esperaIncluida: { textoNormal: 'La espera es de 15 minutos en domicilios y hoteles.', textoAeropuerto: 'En el aeropuerto, la espera es de 1 hora desde que aterriza el vuelo, al que le hacemos seguimiento.' } }));
+  igual(r.esperaIncluida.textoAeropuerto, 'La espera es de 1 hora desde que aterriza el vuelo, al que le hacemos seguimiento.');
+  igual(r.esperaIncluida.textoNormal, 'La espera es de 15 minutos en domicilios y hoteles.');
 });

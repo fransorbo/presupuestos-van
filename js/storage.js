@@ -76,6 +76,10 @@ export function migrar(guardado) {
     if (g.esperaIncluida.textoNormal === 'La espera es de 15 minutos.') delete g.esperaIncluida.textoNormal;
     if (g.esperaIncluida.textoAeropuerto === 'La espera es de 1 hora desde que aterriza el vuelo, al que le hacemos seguimiento.') delete g.esperaIncluida.textoAeropuerto;
   }
+  if ((g.version ?? CONFIG_VERSION) < 9 && esObjeto(g.esperaIncluida)
+    && g.esperaIncluida.textoAeropuerto === 'En el aeropuerto, la espera es de 1 hora desde que aterriza el vuelo, al que le hacemos seguimiento.') {
+    delete g.esperaIncluida.textoAeropuerto; // vuelve a ir solo, sin "En el aeropuerto,"
+  }
   g.version = CONFIG_VERSION;
   return g;
 }

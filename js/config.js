@@ -6,7 +6,7 @@
 // Si cambia un valor por defecto que también tiene que cambiar en los celulares que ya
 // guardaron su configuración, subir CONFIG_VERSION y agregar la migración en storage.js.
 
-export const CONFIG_VERSION = 8;
+export const CONFIG_VERSION = 9;
 
 export const DEFAULT_CONFIG = {
   version: CONFIG_VERSION,
@@ -98,10 +98,10 @@ export const DEFAULT_CONFIG = {
     redondeo: 'floor', // PENDIENTE: 'floor' o 'ceil'
   },
 
-  // Espera incluida en el precio (se informa en el mensaje). El texto normal va siempre; si hay una
-  // recogida en un aeropuerto (B o una parada; se detecta por las palabras clave de abajo) se agrega el de aeropuerto.
+  // Espera incluida en el precio (solo se informa en el mensaje). Si hay una recogida en un aeropuerto
+  // (B o una parada; se detecta por las palabras clave de abajo) va solo el texto de aeropuerto; si no, el normal.
   esperaIncluida: {
-    textoAeropuerto: 'En el aeropuerto, la espera es de 1 hora desde que aterriza el vuelo, al que le hacemos seguimiento.',
+    textoAeropuerto: 'La espera es de 1 hora desde que aterriza el vuelo, al que le hacemos seguimiento.',
     textoNormal: 'La espera es de 15 minutos en domicilios y hoteles.',
   },
   // Palabras que indican que una dirección es un aeropuerto (sin importar mayúsculas ni acentos).
